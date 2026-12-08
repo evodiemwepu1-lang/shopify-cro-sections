@@ -1,0 +1,191 @@
+{%- assign count_one = 'sections.header.item_count' | t: count: 1 -%}
+{%- assign count_other = 'sections.header.item_count' | t: count: 2 -%}
+<header class="header color-{{ section.settings.color_scheme }}" data-count-one="{{ count_one | escape }}" data-count-other="{{ count_other | escape }}">
+  <div class="header__inner">
+    <a class="header__logo" href="{{ routes.root_url }}">{{ shop.name }}</a>
+    <a class="header__cart" href="{{ routes.cart_url }}" data-cart-open>
+      <span class="visually-hidden" data-cart-label>
+        {{ 'general.cart' | t }}, {{ 'sections.header.item_count' | t: count: cart.item_count }}
+      </span>
+      {% render 'icon', name: 'cart' %}
+      <span class="header__count" aria-hidden="true" data-cart-count>{{ cart.item_count }}</span>
+    </a>
+  </div>
+  {% render 'cart-drawer' %}
+</header>
+
+{% javascript %}
+  (function () {
+    const header = document.querySelector('.header');
+    let lastTrigger = null;
+
+    function drawer() {
+      return document.querySelector('cart-drawer');
+    }
+
+    function openDrawer(trigger) {
+      const root = drawer();
+      if (!root) return;
+      lastTrigger = trigger || document.activeElement;
+      root.classList.add('is-open');
+      root.querySelector('.drawer__inner')?.removeAttribute('hidden');
+      root.querySelector('.cart-drawer__overlay')?.removeAttribute('hidden');
+      document.body.classList.add('drawer-open');
+      root.querySelector('.drawer__inner')?.focus();
+    }
+
+    function closeDrawer() {
+      const root = drawer();
+      if (!root) return;
+      root.classList.remove('is-open');
+      root.querySelector('.drawer__inner')?.setAttribute('hidden', '');
+      root.querySelector('.cart-drawer__overlay')?.setAttribute('hidden', '');
+      document.body.classList.remove('drawer-open');
+      if (lastTrigger && typeof lastTrigger.focus === 'function') lastTrigger.focus();
+    }
+
+    if (!customElements.get('cart-drawer')) {
+      class CartDrawerElement extends HTMLElement {
+        open() {
+          openDrawer(document.querySelector('[data-cart-open]'));
+        }
+        close() {
+          closeDrawer();
+        }
+      }
+      customElements.define('cart-drawer', CartDrawerElement);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[char]));
+    }
+
+    function formatMoney(cents, currency) {
+      const code = typeof currency === 'string' ? currency : currency && currency.iso_code;
+      return new Intl.NumberFormat(document.documentElement.lang || 'en', {
+        style: 'currency',
+        currency: code || 'USD'
+      }).format((Number(cents) || 0) / 100);
+    }
+
+    function countLabel(count) {
+      const one = header?.dataset.countOne || '1 item';
+      const other = header?.dataset.countOther || '2 items';
+      if (count === 1) return one;
+      return other.replace(/\d+/, String(count));
+    }
+
+    function renderDrawer(cart) {
+      const host = document.querySelector('[data-drawer-items]');
+      if (!host || !cart) return;
+      const countNode = document.querySelector('[data-cart-count]');
+      const label = document.querySelector('[data-cart-label]');
+      if (countNode) countNode.textContent = String(cart.item_count || 0);
+      if (label) label.textContent = 'Cart, ' + countLabel(cart.item_count || 0);
+      const subtotal = document.querySelector('[data-drawer-subtotal]');
+      const subtotalValue = document.querySelector('[data-drawer-subtotal-value]');
+      if (subtotal) subtotal.hidden = !cart.item_count;
+      if (subtotalValue) subtotalValue.textContent = formatMoney(cart.total_price, cart.currency);
+      if (!cart.item_count) {
+        host.innerHTML = '<p class="drawer__empty">' + escapeHtml(host.dataset.empty || '') + '</p>';
+        return;
+      }
+      const rows = (cart.items || []).map((item) => {
+        const title = escapeHtml(item.product_title || item.title || '');
+        const variant = item.variant_title && item.variant_title !== 'Default Title'
+          ? '<span class="drawer__variant">' + escapeHtml(item.variant_title) + '</span>'
+          : '';
+        const image = item.image
+          ? '<img src="' + escapeHtml(item.image) + '" alt="" width="64" height="64" loading="lazy" class="drawer__image">'
+          : '';
+        return '<li class="drawer__line"><a href="' + escapeHtml(item.url || '/cart') + '">' + image +
+          '<span><span class="drawer__title">' + title + '</span>' + variant +
+          '<span class="drawer__qty"><span class="visually-hidden">' + escapeHtml(host.dataset.qty || 'Quantity') +
+          '</span> × ' + Number(item.quantity || 0) + '</span></span></a><span class="drawer__line-price">' +
+          formatMoney(item.final_line_price, cart.currency) + '</span></li>';
+      }).join('');
+      host.innerHTML = '<ul class="drawer__list">' + rows + '</ul>';
+    }
+
+    async function refreshDrawer() {
+      try {
+        const response = await fetch('/cart.js', { headers: { Accept: 'application/json' } });
+        if (!response.ok) return;
+        renderDrawer(await response.json());
+      } catch (error) {
+        return error;
+      }
+    }
+
+    document.addEventListener('click', (event) => {
+      const opener = event.target.closest('[data-cart-open]');
+      if (opener && drawer()) {
+        event.preventDefault();
+        openDrawer(opener);
+        return;
+      }
+      if (event.target.closest('[data-cart-close]')) {
+        event.preventDefault();
+        closeDrawer();
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      const root = drawer();
+      if (!root || !root.classList.contains('is-open')) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeDrawer();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const nodes = [...root.querySelectorAll('a, button, input, select, textarea')].filter((node) => !node.closest('[hidden]') && !node.disabled);
+      if (!nodes.length) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    document.addEventListener('cro:cart-change', () => {
+      refreshDrawer();
+    });
+
+    document.addEventListener('shopify:section:load', (event) => {
+      if (event.target.querySelector && event.target.querySelector('cart-drawer')) {
+        closeDrawer();
+      }
+    });
+  })();
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "Header",
+  "tag": "section",
+  "class": "section-header",
+  "limit": 1,
+  "enabled_on": {
+    "groups": ["header"]
+  },
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "Color scheme",
+      "default": "scheme-1"
+    }
+  ]
+}
+{% endschema %}

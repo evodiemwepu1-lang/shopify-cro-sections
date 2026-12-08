@@ -1,0 +1,16 @@
+{
+  "settings_schema": {
+    "typography": {
+      "name": "Typography",
+      "header": "Headings",
+      "body": "Body"
+    },
+    "colors": {
+      "name": "Colors"
+    },
+    "layout": {
+      "name": "Layout",
+      "page_width": "Page width"
+    }
+  }
+}

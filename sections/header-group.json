@@ -1,0 +1,23 @@
+{
+  "name": "Header",
+  "type": "header",
+  "sections": {
+    "header": {
+      "type": "header",
+      "settings": {
+        "color_scheme": "scheme-1"
+      }
+    },
+    "shipping_bar": {
+      "type": "shipping-progress",
+      "settings": {
+        "threshold": 75,
+        "inject_into_drawer": true,
+        "color_scheme": "scheme-1",
+        "padding_top": 0,
+        "padding_bottom": 0
+      }
+    }
+  },
+  "order": ["header", "shipping_bar"]
+}

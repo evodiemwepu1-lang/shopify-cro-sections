@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="{{ request.locale.iso_code }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>
+    {{ page_title }}
+    {%- if current_page > 1 %} &ndash; {{ 'general.page' | t: page: current_page }}{% endif -%}
+    {%- unless page_title contains shop.name %} &ndash; {{ shop.name }}{% endunless -%}
+  </title>
+  {%- if page_description -%}
+    <meta name="description" content="{{ page_description | escape }}">
+  {%- endif -%}
+  {%- if canonical_url -%}
+    <link rel="canonical" href="{{ canonical_url }}">
+  {%- endif -%}
+  {{ 'base.css' | asset_url | stylesheet_tag }}
+  {% render 'theme-styles' %}
+  {{ content_for_header }}
+</head>
+<body class="color-scheme-1">
+  <a class="skip-link" href="#MainContent">{{ 'general.skip' | t }}</a>
+  {% sections 'header-group' %}
+  <main id="MainContent" tabindex="-1">
+    {{ content_for_layout }}
+  </main>
+  {% sections 'footer-group' %}
+</body>
+</html>

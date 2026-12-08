@@ -1,0 +1,17 @@
+{
+  "name": "shopify-cro-sections",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Conversion-focused Online Store 2.0 sections for Shopify, built on Dawn patterns.",
+  "license": "MIT",
+  "author": "Evodie Mwepu",
+  "scripts": {
+    "check": "node scripts/theme-check.mjs",
+    "preview": "node preview/render.mjs"
+  },
+  "devDependencies": {
+    "@shopify/theme-check-node": "^4.1.0",
+    "liquidjs": "^10.31.0",
+    "puppeteer-core": "^26.0.0"
+  }
+}

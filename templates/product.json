@@ -1,0 +1,102 @@
+{
+  "sections": {
+    "main": {
+      "type": "cro-product",
+      "settings": {
+        "show_vendor": true,
+        "show_description": true,
+        "sticky_add": true,
+        "low_stock_threshold": 8,
+        "color_scheme": "scheme-1",
+        "padding_top": 28,
+        "padding_bottom": 28
+      },
+      "blocks": {
+        "trust_1": {
+          "type": "trust",
+          "settings": {
+            "icon": "truck",
+            "text": "Free shipping over $75"
+          }
+        },
+        "trust_2": {
+          "type": "trust",
+          "settings": {
+            "icon": "returns",
+            "text": "30-day returns"
+          }
+        },
+        "trust_3": {
+          "type": "trust",
+          "settings": {
+            "icon": "shield",
+            "text": "Secure checkout"
+          }
+        },
+        "note_1": {
+          "type": "note",
+          "settings": {
+            "heading": "Shipping",
+            "text": "Leaves the studio within 2 business days."
+          }
+        },
+        "note_2": {
+          "type": "note",
+          "settings": {
+            "heading": "Returns",
+            "text": "Unopened items can come back within 30 days."
+          }
+        }
+      },
+      "block_order": ["trust_1", "trust_2", "trust_3", "note_1", "note_2"]
+    },
+    "bundle": {
+      "type": "bundle-builder",
+      "settings": {
+        "heading": "Often bought together",
+        "intro": "Add the pieces that usually leave together. Each one is charged at its current price.",
+        "note": "Everything is added at its current price.",
+        "color_scheme": "scheme-3",
+        "padding_top": 48,
+        "padding_bottom": 48
+      },
+      "blocks": {
+        "companion_1": {
+          "type": "companion"
+        },
+        "companion_2": {
+          "type": "companion"
+        }
+      },
+      "block_order": ["companion_1", "companion_2"]
+    },
+    "faq": {
+      "type": "faq-accordion",
+      "settings": {
+        "heading": "Questions",
+        "open_first": false,
+        "color_scheme": "scheme-1",
+        "padding_top": 36,
+        "padding_bottom": 64
+      },
+      "blocks": {
+        "q1": {
+          "type": "question",
+          "settings": {
+            "heading": "When will my order ship?",
+            "answer": "<p>Orders leave the studio within two business days. You get a tracking note when the parcel is on the way.</p>"
+          }
+        },
+        "q2": {
+          "type": "question",
+          "settings": {
+            "heading": "What is your return policy?",
+            "answer": "<p>Unopened items can come back within 30 days. Write to us first so we can send a return label.</p>"
+          }
+        }
+      },
+      "block_order": ["q1", "q2"]
+    }
+  },
+  "order": ["main", "bundle", "faq"]
+}

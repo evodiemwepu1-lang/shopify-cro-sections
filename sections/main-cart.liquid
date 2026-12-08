@@ -1,0 +1,88 @@
+<div class="cart-page color-{{ section.settings.color_scheme }}" style="--pad-top: {{ section.settings.padding_top }}px; --pad-bottom: {{ section.settings.padding_bottom }}px;">
+  <div class="cart-page__inner">
+    <h1>{{ 'sections.main_cart.title' | t }}</h1>
+    {%- if cart.item_count == 0 -%}
+      <p class="cart-page__empty">{{ 'sections.main_cart.empty' | t }}</p>
+      <a class="cart-page__continue" href="{{ routes.all_products_collection_url }}">{{ 'general.continue' | t }}</a>
+    {%- else -%}
+      {%- form 'cart', cart, class: 'cart-form' -%}
+        <ul class="cart-lines">
+          {%- for item in cart.items -%}
+            <li class="cart-line">
+              <a href="{{ item.url }}">
+                {%- if item.image -%}
+                  {%- assign line_alt = item.image.alt | default: item.product.title -%}
+                  {{ item.image | image_url: width: 200 | image_tag: alt: line_alt, loading: 'lazy', widths: '120, 200', class: 'cart-line__image' }}
+                {%- endif -%}
+              </a>
+              <div>
+                <a class="cart-line__title" href="{{ item.url }}">{{ item.product.title | escape }}</a>
+                {%- unless item.product.has_only_default_variant -%}
+                  <p class="cart-line__variant">{{ item.variant.title | escape }}</p>
+                {%- endunless -%}
+              </div>
+              <div class="cart-line__bottom">
+                <div class="cart-line__qty">
+                  <label for="Updates-{{ section.id }}-{{ forloop.index }}">{{ 'sections.main_cart.quantity' | t }}</label>
+                  <input id="Updates-{{ section.id }}-{{ forloop.index }}" type="number" name="updates[{{ item.key }}]" value="{{ item.quantity }}" min="0" inputmode="numeric">
+                </div>
+                <p class="cart-line__price">
+                  <span class="visually-hidden">{{ 'sections.main_cart.line_price' | t }}</span>
+                  {{ item.final_line_price | money }}
+                </p>
+              </div>
+            </li>
+          {%- endfor -%}
+        </ul>
+        <p class="cart-subtotal">
+          <span>{{ 'sections.main_cart.subtotal' | t }}</span>
+          <span>{{ cart.total_price | money }}</span>
+        </p>
+        <p class="cart-page__note">{{ 'sections.main_cart.tax_note' | t }}</p>
+        <div class="cart-actions">
+          <button class="cart-actions__update" type="submit" name="update">{{ 'sections.main_cart.update' | t }}</button>
+          <button class="cart-actions__checkout" type="submit" name="checkout">{{ 'sections.main_cart.checkout' | t }}</button>
+        </div>
+      {%- endform -%}
+    {%- endif -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Cart",
+  "tag": "section",
+  "limit": 1,
+  "enabled_on": {
+    "templates": ["cart"]
+  },
+  "settings": [
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "Color scheme",
+      "default": "scheme-1"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Top padding",
+      "default": 28
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Bottom padding",
+      "default": 36
+    }
+  ]
+}
+{% endschema %}

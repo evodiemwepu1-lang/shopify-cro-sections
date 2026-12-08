@@ -1,0 +1,163 @@
+{
+  "sections": {
+    "testimonials": {
+      "type": "testimonials",
+      "settings": {
+        "heading": "From people who bought it",
+        "show_average": true,
+        "color_scheme": "scheme-2",
+        "padding_top": 56,
+        "padding_bottom": 56
+      },
+      "blocks": {
+        "quote_1": {
+          "type": "quote",
+          "settings": {
+            "quote": "The pour-over finally made slow mornings feel worth it.",
+            "author": "Amelia R.",
+            "detail": "Bought the stoneware pour-over",
+            "rating": 5
+          }
+        },
+        "quote_2": {
+          "type": "quote",
+          "settings": {
+            "quote": "I bought the towel as a spare and now it is the one I reach for.",
+            "author": "Jonah P.",
+            "detail": "Bought the linen tea towel",
+            "rating": 5
+          }
+        },
+        "quote_3": {
+          "type": "quote",
+          "settings": {
+            "quote": "The throw is heavy in a good way. It looks right on the sofa.",
+            "author": "Priya S.",
+            "detail": "Bought the wool throw",
+            "rating": 4
+          }
+        }
+      },
+      "block_order": ["quote_1", "quote_2", "quote_3"]
+    },
+    "comparison": {
+      "type": "product-comparison",
+      "settings": {
+        "heading": "Compare the edit",
+        "intro": "Same studio, three different jobs. Pick the one that fits.",
+        "color_scheme": "scheme-1",
+        "padding_top": 56,
+        "padding_bottom": 56
+      },
+      "blocks": {
+        "product_1": {
+          "type": "product",
+          "settings": {
+            "heading": "Stoneware pour-over",
+            "price_text": "$48",
+            "badge": "Best seller",
+            "highlight": true,
+            "button_label": "View"
+          }
+        },
+        "product_2": {
+          "type": "product",
+          "settings": {
+            "heading": "Linen tea towel",
+            "price_text": "$22",
+            "button_label": "View"
+          }
+        },
+        "product_3": {
+          "type": "product",
+          "settings": {
+            "heading": "Wool throw",
+            "price_text": "$128",
+            "badge": "Gift",
+            "button_label": "View"
+          }
+        },
+        "feature_1": {
+          "type": "feature",
+          "settings": {
+            "heading": "Material",
+            "c1": "Stoneware",
+            "c2": "Linen",
+            "c3": "Wool"
+          }
+        },
+        "feature_2": {
+          "type": "feature",
+          "settings": {
+            "heading": "Made to order",
+            "c1": "Yes",
+            "c2": "No",
+            "c3": "No"
+          }
+        },
+        "feature_3": {
+          "type": "feature",
+          "settings": {
+            "heading": "Ships in",
+            "c1": "3 days",
+            "c2": "1 day",
+            "c3": "2 days"
+          }
+        },
+        "feature_4": {
+          "type": "feature",
+          "settings": {
+            "heading": "Gift wrap",
+            "c1": "Yes",
+            "c2": "Yes",
+            "c3": "Yes"
+          }
+        }
+      },
+      "block_order": ["product_1", "product_2", "product_3", "feature_1", "feature_2", "feature_3", "feature_4"]
+    },
+    "faq": {
+      "type": "faq-accordion",
+      "settings": {
+        "heading": "Questions",
+        "open_first": true,
+        "one_at_a_time": false,
+        "color_scheme": "scheme-3",
+        "padding_top": 56,
+        "padding_bottom": 64
+      },
+      "blocks": {
+        "q1": {
+          "type": "question",
+          "settings": {
+            "heading": "When will my order ship?",
+            "answer": "<p>Orders leave the studio within two business days. You get a tracking note when the parcel is on the way.</p>"
+          }
+        },
+        "q2": {
+          "type": "question",
+          "settings": {
+            "heading": "What is your return policy?",
+            "answer": "<p>Unopened items can come back within 30 days. Write to us first so we can send a return label.</p>"
+          }
+        },
+        "q3": {
+          "type": "question",
+          "settings": {
+            "heading": "Do you ship internationally?",
+            "answer": "<p>Yes. Shipping cost and delivery time show at checkout for your country.</p>"
+          }
+        },
+        "q4": {
+          "type": "question",
+          "settings": {
+            "heading": "How do I care for stoneware?",
+            "answer": "<p>It is dishwasher safe. Avoid sudden temperature changes, and let it cool before washing.</p>"
+          }
+        }
+      },
+      "block_order": ["q1", "q2", "q3", "q4"]
+    }
+  },
+  "order": ["testimonials", "comparison", "faq"]
+}

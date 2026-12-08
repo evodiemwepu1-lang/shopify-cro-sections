@@ -1,0 +1,444 @@
+{%- liquid
+  assign heading_tag = 'h2'
+  if section.index == 1
+    assign heading_tag = 'h1'
+  endif
+  assign product_count = 0
+  for block in section.blocks
+    if block.type == 'product'
+      assign product_count = product_count | plus: 1
+    endif
+  endfor
+  assign view_label = 'sections.product-comparison.view' | t
+-%}
+<div class="compare color-{{ section.settings.color_scheme }}" style="--pad-top: {{ section.settings.padding_top }}px; --pad-bottom: {{ section.settings.padding_bottom }}px;">
+  <div class="compare__inner">
+    {%- if section.settings.heading != blank -%}
+      <{{ heading_tag }} class="compare__title" id="CompareTitle-{{ section.id }}">{{ section.settings.heading | escape }}</{{ heading_tag }}>
+    {%- endif -%}
+    {%- if section.settings.intro != blank -%}
+      <p class="compare__intro">{{ section.settings.intro | escape }}</p>
+    {%- endif -%}
+    {%- if product_count == 0 -%}
+      <p>{{ 'sections.product-comparison.empty' | t }}</p>
+    {%- else -%}
+      {%- if product_count > 1 -%}
+        <p class="compare__hint">{{ 'sections.product-comparison.scroll_hint' | t }}</p>
+      {%- endif -%}
+      <div class="compare__scroller">
+        <table class="compare__table"{% if section.settings.heading != blank %} aria-labelledby="CompareTitle-{{ section.id }}"{% endif %}>
+          <thead>
+            <tr>
+              <th scope="col"><span class="visually-hidden">{{ 'sections.product-comparison.feature' | t }}</span></th>
+              {%- for block in section.blocks -%}
+                {%- if block.type == 'product' -%}
+                  {%- liquid
+                    assign card_title = block.settings.heading
+                    if card_title == blank and block.settings.product != blank
+                      assign card_title = block.settings.product.title
+                    endif
+                    assign card_image = block.settings.image
+                    if card_image == blank and block.settings.product != blank
+                      assign card_image = block.settings.product.featured_image
+                    endif
+                    assign card_url = ''
+                    if block.settings.product != blank
+                      assign card_url = block.settings.product.url
+                    endif
+                    if card_url == blank and block.settings.link != blank
+                      assign card_url = block.settings.link
+                    endif
+                    assign card_alt = card_title
+                    if card_image != blank and card_image.alt != blank
+                      assign card_alt = card_image.alt
+                    endif
+                  -%}
+                  <th scope="col" class="compare__product{% if block.settings.highlight %} is-highlight{% endif %}" {{ block.shopify_attributes }}>
+                    {%- if block.settings.badge != blank -%}
+                      <span class="compare__badge">{{ block.settings.badge | escape }}</span>
+                    {%- endif -%}
+                    {%- if card_image != blank -%}
+                      {{ card_image | image_url: width: 240 | image_tag: loading: 'lazy', alt: card_alt, widths: '120, 240', class: 'compare__image' }}
+                    {%- else -%}
+                      {{ 'product-1' | placeholder_svg_tag: 'compare__image' }}
+                    {%- endif -%}
+                    <span class="compare__name">{{ card_title | escape }}</span>
+                    {%- if block.settings.product != blank -%}
+                      <span class="compare__price">{{ block.settings.product.price | money }}</span>
+                    {%- elsif block.settings.price_text != blank -%}
+                      <span class="compare__price">{{ block.settings.price_text | escape }}</span>
+                    {%- endif -%}
+                    {%- if card_url != blank -%}
+                      <a class="compare__link" href="{{ card_url }}">{{ block.settings.button_label | default: view_label | escape }}</a>
+                    {%- endif -%}
+                  </th>
+                {%- endif -%}
+              {%- endfor -%}
+            </tr>
+          </thead>
+          <tbody>
+            {%- for feature in section.blocks -%}
+              {%- if feature.type == 'feature' -%}
+                <tr {{ feature.shopify_attributes }}>
+                  <th scope="row">{{ feature.settings.heading | escape }}</th>
+                  {%- assign column = 0 -%}
+                  {%- for product_block in section.blocks -%}
+                    {%- if product_block.type == 'product' -%}
+                      {%- assign column = column | plus: 1 -%}
+                      {%- liquid
+                        assign cell = ''
+                        case column
+                          when 1
+                            assign cell = feature.settings.c1
+                          when 2
+                            assign cell = feature.settings.c2
+                          when 3
+                            assign cell = feature.settings.c3
+                          when 4
+                            assign cell = feature.settings.c4
+                        endcase
+                        assign normalized = cell | strip | downcase
+                      -%}
+                      <td class="{% if product_block.settings.highlight %}is-highlight{% endif %}">
+                        {%- if cell == blank -%}
+                          <span class="visually-hidden">{{ 'sections.product-comparison.empty_cell' | t }}</span>
+                          <span aria-hidden="true">—</span>
+                        {%- elsif normalized == 'yes' or normalized == 'true' or normalized == 'y' -%}
+                          <span class="compare__mark">
+                            {% render 'icon', name: 'check' %}
+                            <span class="visually-hidden">{{ 'sections.product-comparison.yes' | t }}</span>
+                          </span>
+                        {%- elsif normalized == 'no' or normalized == 'false' or normalized == 'n' or normalized == 'x' -%}
+                          <span class="compare__mark">
+                            {% render 'icon', name: 'cross' %}
+                            <span class="visually-hidden">{{ 'sections.product-comparison.no' | t }}</span>
+                          </span>
+                        {%- else -%}
+                          {{ cell | escape }}
+                        {%- endif -%}
+                      </td>
+                    {%- endif -%}
+                  {%- endfor -%}
+                </tr>
+              {%- endif -%}
+            {%- endfor -%}
+          </tbody>
+        </table>
+      </div>
+    {%- endif -%}
+  </div>
+</div>
+
+{% stylesheet %}
+  .compare {
+    box-sizing: border-box;
+    background: rgb(var(--color-background, 246, 243, 238));
+    color: rgb(var(--color-foreground, 28, 25, 21));
+    font-family: var(--font-body-family, Inter, "Liberation Sans", sans-serif);
+    padding-top: var(--pad-top, 48px);
+    padding-bottom: var(--pad-bottom, 48px);
+  }
+
+  .compare *,
+  .compare *::before,
+  .compare *::after {
+    box-sizing: inherit;
+  }
+
+  .compare__inner {
+    width: min(100% - 3.2rem, var(--page-width, 1120px));
+    margin-inline: auto;
+  }
+
+  .compare__title {
+    font-family: var(--font-heading-family, "Liberation Serif", Georgia, serif);
+    font-weight: 500;
+    font-size: 3.2rem;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin: 0 0 0.8rem;
+  }
+
+  .compare__intro {
+    margin: 0 0 1.6rem;
+    max-width: 62rem;
+  }
+
+  .compare__hint {
+    margin: 0 0 0.8rem;
+    font-size: 1.4rem;
+  }
+
+  .compare__scroller {
+    overflow-x: auto;
+  }
+
+  .compare__table {
+    width: 100%;
+    min-width: 64rem;
+    border-collapse: collapse;
+  }
+
+  .compare__table th,
+  .compare__table td {
+    text-align: left;
+    vertical-align: top;
+    padding: 1.2rem;
+    border-bottom: 1px solid rgba(var(--color-foreground, 28, 25, 21), 0.14);
+    font-weight: 400;
+  }
+
+  .compare__table thead th {
+    border-bottom-width: 1px;
+  }
+
+  .compare__table th:first-child,
+  .compare__table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: rgb(var(--color-background, 246, 243, 238));
+    min-width: 12rem;
+    font-weight: 600;
+  }
+
+  .compare__product {
+    min-width: 16rem;
+  }
+
+  .compare__product.is-highlight,
+  .compare__table td.is-highlight {
+    background: rgba(var(--color-foreground, 28, 25, 21), 0.04);
+  }
+
+  .compare__badge {
+    display: inline-block;
+    margin-bottom: 0.8rem;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid rgba(var(--color-foreground, 28, 25, 21), 0.35);
+    font-size: 1.2rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .compare__image {
+    width: 7.2rem;
+    height: 7.2rem;
+    object-fit: cover;
+    display: block;
+    margin-bottom: 0.8rem;
+    border: 1px solid rgba(var(--color-foreground, 28, 25, 21), 0.14);
+  }
+
+  .compare__name,
+  .compare__price {
+    display: block;
+  }
+
+  .compare__name {
+    font-weight: 600;
+  }
+
+  .compare__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 4.4rem;
+    margin-top: 0.4rem;
+  }
+
+  .compare__mark {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .compare__mark .icon {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+
+  .visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+
+  @media (min-width: 750px) {
+    .compare__hint {
+      display: none;
+    }
+
+    .compare__title {
+      font-size: 4.4rem;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "Product comparison",
+  "tag": "section",
+  "class": "product-comparison-section",
+  "max_blocks": 16,
+  "disabled_on": {
+    "templates": ["password"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Compare the edit"
+    },
+    {
+      "type": "text",
+      "id": "intro",
+      "label": "Intro",
+      "default": "Same studio, three different jobs. Pick the one that fits."
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "Color scheme",
+      "default": "scheme-1"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Top padding",
+      "default": 48
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Bottom padding",
+      "default": 48
+    }
+  ],
+  "blocks": [
+    {
+      "type": "product",
+      "name": "Product",
+      "limit": 4,
+      "settings": [
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Product"
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "info": "Shown when no product is chosen, and used as the block name. A chosen product title is used if this is empty."
+        },
+        {
+          "type": "text",
+          "id": "price_text",
+          "label": "Price text",
+          "info": "Used only when no product is chosen."
+        },
+        {
+          "type": "image_picker",
+          "id": "image",
+          "label": "Image"
+        },
+        {
+          "type": "text",
+          "id": "badge",
+          "label": "Badge"
+        },
+        {
+          "type": "checkbox",
+          "id": "highlight",
+          "label": "Highlight this column",
+          "default": false
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "Link",
+          "info": "Used when no product is chosen."
+        },
+        {
+          "type": "text",
+          "id": "button_label",
+          "label": "Button label",
+          "default": "View"
+        }
+      ]
+    },
+    {
+      "type": "feature",
+      "name": "Feature",
+      "settings": [
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Feature",
+          "default": "Material"
+        },
+        {
+          "type": "text",
+          "id": "c1",
+          "label": "Column 1"
+        },
+        {
+          "type": "text",
+          "id": "c2",
+          "label": "Column 2"
+        },
+        {
+          "type": "text",
+          "id": "c3",
+          "label": "Column 3"
+        },
+        {
+          "type": "text",
+          "id": "c4",
+          "label": "Column 4"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Product comparison",
+      "category": "Conversion",
+      "blocks": [
+        { "type": "product", "settings": { "heading": "Stoneware pour-over", "price_text": "$48", "badge": "Best seller", "highlight": true, "button_label": "View" } },
+        { "type": "product", "settings": { "heading": "Linen tea towel", "price_text": "$22", "button_label": "View" } },
+        { "type": "product", "settings": { "heading": "Wool throw", "price_text": "$128", "badge": "Gift", "button_label": "View" } },
+        { "type": "feature", "settings": { "heading": "Material", "c1": "Stoneware", "c2": "Linen", "c3": "Wool" } },
+        { "type": "feature", "settings": { "heading": "Made to order", "c1": "Yes", "c2": "No", "c3": "No" } },
+        { "type": "feature", "settings": { "heading": "Ships in", "c1": "3 days", "c2": "1 day", "c3": "2 days" } },
+        { "type": "feature", "settings": { "heading": "Gift wrap", "c1": "Yes", "c2": "Yes", "c3": "Yes" } }
+      ]
+    }
+  ],
+  "locales": {
+    "en": {
+      "feature": "Feature",
+      "yes": "Yes",
+      "no": "No",
+      "scroll_hint": "Swipe sideways to see each product.",
+      "empty": "Add a product column to build the table.",
+      "empty_cell": "Not listed",
+      "view": "View"
+    }
+  }
+}
+{% endschema %}

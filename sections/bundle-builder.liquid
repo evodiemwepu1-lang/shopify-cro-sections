@@ -1,0 +1,633 @@
+{%- liquid
+  assign anchor = product
+  if anchor == blank
+    assign anchor = section.settings.product
+  endif
+  assign heading_tag = 'h2'
+  if section.index == 1
+    assign heading_tag = 'h1'
+  endif
+-%}
+<div
+  class="bundle color-{{ section.settings.color_scheme }}"
+  style="--pad-top: {{ section.settings.padding_top }}px; --pad-bottom: {{ section.settings.padding_bottom }}px;"
+  data-bundle
+  data-currency="{{ cart.currency.iso_code | default: shop.currency }}"
+  data-label-add="{{ 'sections.bundle-builder.add' | t | escape }}"
+  data-label-adding="{{ 'sections.bundle-builder.adding' | t | escape }}"
+  data-label-added="{{ 'sections.bundle-builder.added' | t | escape }}"
+  data-label-error="{{ 'sections.bundle-builder.error' | t | escape }}"
+  data-label-total="{{ 'sections.bundle-builder.total' | t | escape }}"
+>
+  <div class="bundle__inner">
+    {%- if section.settings.heading != blank -%}
+      <{{ heading_tag }} class="bundle__title">{{ section.settings.heading | escape }}</{{ heading_tag }}>
+    {%- endif -%}
+    {%- if section.settings.intro != blank -%}
+      <p class="bundle__intro">{{ section.settings.intro | escape }}</p>
+    {%- endif -%}
+    {%- if anchor == blank -%}
+      <p>{{ 'sections.bundle-builder.pick_anchor' | t }}</p>
+    {%- else -%}
+      {%- liquid
+        assign anchor_variant = anchor.selected_or_first_available_variant
+        assign bundle_total = anchor_variant.price
+        assign anchor_compare = anchor_variant.compare_at_price | default: 0
+        if anchor_compare < anchor_variant.price
+          assign anchor_compare = anchor_variant.price
+        endif
+        assign bundle_compare = anchor_compare
+        for block in section.blocks
+          if block.type == 'companion' and block.settings.product != blank
+            assign companion_variant = block.settings.product.selected_or_first_available_variant
+            if companion_variant.available
+              assign bundle_total = bundle_total | plus: companion_variant.price
+              assign extra_compare = companion_variant.compare_at_price | default: 0
+              if extra_compare < companion_variant.price
+                assign extra_compare = companion_variant.price
+              endif
+              assign bundle_compare = bundle_compare | plus: extra_compare
+            endif
+          endif
+        endfor
+      -%}
+      <form class="bundle__form" action="{{ routes.cart_add_url }}" method="post">
+        <ul class="bundle__list">
+          <li class="bundle__row" data-bundle-row data-bundle-anchor data-price="{{ anchor_variant.price }}" data-compare="{{ anchor_compare }}">
+            <label class="bundle__check-label">
+              <input class="bundle__check" type="checkbox" checked disabled>
+              <span class="bundle__box" aria-hidden="true"></span>
+              <span class="visually-hidden">{{ 'sections.bundle-builder.included' | t: title: anchor.title }}</span>
+            </label>
+            <input type="hidden" name="items[0][id]" value="{{ anchor_variant.id }}" data-id-input>
+            {%- if anchor.featured_image -%}
+              {{ anchor.featured_image | image_url: width: 160 | image_tag: loading: 'lazy', alt: '', widths: '80, 160', class: 'bundle__image' }}
+            {%- endif -%}
+            <div class="bundle__copy">
+              <p class="bundle__name">{{ anchor.title | escape }}</p>
+              <p class="bundle__sync" data-sync-note hidden>{{ 'sections.bundle-builder.sync' | t }}</p>
+              {%- if anchor.variants.size > 1 -%}
+                <label class="bundle__variant-label" for="BundleAnchor-{{ section.id }}">{{ 'sections.bundle-builder.variant' | t }}</label>
+                <select id="BundleAnchor-{{ section.id }}" data-variant-select>
+                  {%- for variant in anchor.variants limit: 20 -%}
+                    <option value="{{ variant.id }}" data-price="{{ variant.price }}" data-compare="{{ variant.compare_at_price | default: 0 }}" {% if variant.id == anchor_variant.id %}selected{% endif %} {% unless variant.available %}disabled{% endunless %}>{{ variant.title | escape }}</option>
+                  {%- endfor -%}
+                </select>
+                {%- if anchor.variants.size > 20 -%}
+                  <p class="bundle__limit">{{ 'sections.bundle-builder.variant_limit' | t }}</p>
+                {%- endif -%}
+              {%- endif -%}
+              {%- if request.page_type != 'product' -%}
+                <a class="bundle__details" href="{{ anchor.url }}">{{ 'sections.bundle-builder.details' | t }}</a>
+              {%- endif -%}
+            </div>
+            <p class="bundle__line" data-line-price>{{ anchor_variant.price | money }}</p>
+          </li>
+          {%- assign bundle_index = 0 -%}
+          {%- for block in section.blocks -%}
+            {%- if block.type == 'companion' -%}
+              {%- assign bundle_index = bundle_index | plus: 1 -%}
+              {%- if block.settings.product == blank -%}
+                <li class="bundle__row bundle__row--empty" {{ block.shopify_attributes }}>
+                  <p class="bundle__placeholder">{{ 'sections.bundle-builder.pick_product' | t }}</p>
+                </li>
+              {%- else -%}
+                {%- liquid
+                  assign companion = block.settings.product
+                  assign companion_variant = companion.selected_or_first_available_variant
+                  assign companion_title = block.settings.heading
+                  if companion_title == blank
+                    assign companion_title = companion.title
+                  endif
+                -%}
+                <li class="bundle__row" data-bundle-row data-price="{{ companion_variant.price }}" data-compare="{{ companion_variant.compare_at_price | default: 0 }}" {{ block.shopify_attributes }}>
+                  <label class="bundle__check-label">
+                    <input
+                      class="bundle__check"
+                      type="checkbox"
+                      name="items[{{ bundle_index }}][id]"
+                      value="{{ companion_variant.id }}"
+                      {% if companion_variant.available %}checked{% else %}disabled{% endif %}
+                    >
+                    <span class="bundle__box" aria-hidden="true"></span>
+                    <span class="visually-hidden">{{ 'sections.bundle-builder.include' | t: title: companion_title }}</span>
+                  </label>
+                  {%- if companion.featured_image -%}
+                    {{ companion.featured_image | image_url: width: 160 | image_tag: loading: 'lazy', alt: '', widths: '80, 160', class: 'bundle__image' }}
+                  {%- endif -%}
+                  <div class="bundle__copy">
+                    <p class="bundle__name">{{ companion_title | escape }}</p>
+                    {%- if companion.variants.size > 1 -%}
+                      <label class="bundle__variant-label" for="BundleVariant-{{ section.id }}-{{ bundle_index }}">{{ 'sections.bundle-builder.variant' | t }}</label>
+                      <select id="BundleVariant-{{ section.id }}-{{ bundle_index }}" data-variant-select>
+                        {%- for variant in companion.variants limit: 20 -%}
+                          <option value="{{ variant.id }}" data-price="{{ variant.price }}" data-compare="{{ variant.compare_at_price | default: 0 }}" {% if variant.id == companion_variant.id %}selected{% endif %} {% unless variant.available %}disabled{% endunless %}>{{ variant.title | escape }}</option>
+                        {%- endfor -%}
+                      </select>
+                      {%- if companion.variants.size > 20 -%}
+                        <p class="bundle__limit">{{ 'sections.bundle-builder.variant_limit' | t }}</p>
+                      {%- endif -%}
+                    {%- endif -%}
+                    <a class="bundle__details" href="{{ companion.url }}">{{ 'sections.bundle-builder.details' | t }}</a>
+                  </div>
+                  <p class="bundle__line" data-line-price>{{ companion_variant.price | money }}</p>
+                </li>
+              {%- endif -%}
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+        <div class="bundle__footer">
+          <p class="bundle__totals" aria-live="polite">
+            <span>{{ 'sections.bundle-builder.total' | t }}</span>
+            <span class="bundle__sum">
+              <s data-compare-total{% unless bundle_compare > bundle_total %} hidden{% endunless %}>{{ bundle_compare | money }}</s>
+              <span data-bundle-total>{{ bundle_total | money }}</span>
+            </span>
+          </p>
+          <button class="bundle__submit" type="submit" data-bundle-submit>
+            <span data-add-label>{{ 'sections.bundle-builder.add' | t }}</span>
+          </button>
+          <p class="bundle__status" role="status" data-bundle-status></p>
+          {%- if section.settings.note != blank -%}
+            <p class="bundle__note">{{ section.settings.note | escape }}</p>
+          {%- endif -%}
+        </div>
+      </form>
+    {%- endif -%}
+  </div>
+</div>
+
+{% stylesheet %}
+  .bundle {
+    box-sizing: border-box;
+    background: rgb(var(--color-background, 246, 243, 238));
+    color: rgb(var(--color-foreground, 28, 25, 21));
+    font-family: var(--font-body-family, Inter, "Liberation Sans", sans-serif);
+    padding-top: var(--pad-top, 36px);
+    padding-bottom: var(--pad-bottom, 36px);
+  }
+
+  .bundle *,
+  .bundle *::before,
+  .bundle *::after {
+    box-sizing: inherit;
+  }
+
+  .bundle__inner {
+    width: min(100% - 3.2rem, var(--page-width, 1120px));
+    margin-inline: auto;
+  }
+
+  .bundle__title {
+    font-family: var(--font-heading-family, "Liberation Serif", Georgia, serif);
+    font-weight: 500;
+    font-size: 3.2rem;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin: 0 0 0.8rem;
+  }
+
+  .bundle__intro {
+    margin: 0 0 1.6rem;
+    max-width: 62rem;
+  }
+
+  .bundle__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid rgba(var(--color-foreground, 28, 25, 21), 0.14);
+  }
+
+  .bundle__row {
+    display: grid;
+    grid-template-columns: auto 7.2rem minmax(0, 1fr) auto;
+    gap: 1.2rem;
+    align-items: center;
+    padding: 1.2rem 0;
+    border-bottom: 1px solid rgba(var(--color-foreground, 28, 25, 21), 0.14);
+  }
+
+  .bundle__row--empty {
+    display: block;
+  }
+
+  .bundle__check-label {
+    position: relative;
+    width: 4.4rem;
+    height: 4.4rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .bundle__check {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .bundle__check:disabled {
+    cursor: default;
+  }
+
+  .bundle__box {
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid rgba(var(--color-foreground, 28, 25, 21), 0.45);
+    display: inline-block;
+  }
+
+  .bundle__check:checked + .bundle__box {
+    background: rgb(var(--color-foreground, 28, 25, 21));
+    box-shadow: inset 0 0 0 3px rgb(var(--color-background, 246, 243, 238));
+  }
+
+  .bundle__check:focus-visible + .bundle__box {
+    outline: 2px solid rgb(var(--color-foreground, 28, 25, 21));
+    outline-offset: 3px;
+  }
+
+  .bundle__image {
+    width: 7.2rem;
+    height: 7.2rem;
+    object-fit: cover;
+    border: 1px solid rgba(var(--color-foreground, 28, 25, 21), 0.14);
+  }
+
+  .bundle__name,
+  .bundle__line,
+  .bundle__sync,
+  .bundle__limit,
+  .bundle__note,
+  .bundle__status {
+    margin: 0;
+  }
+
+  .bundle__name {
+    font-weight: 600;
+  }
+
+  .bundle__variant-label {
+    display: block;
+    margin-top: 0.6rem;
+    font-size: 1.3rem;
+  }
+
+  .bundle select {
+    font: inherit;
+    color: inherit;
+    background: transparent;
+    min-height: 4.4rem;
+    max-width: 100%;
+    margin-top: 0.4rem;
+    border: 1px solid rgba(var(--color-foreground, 28, 25, 21), 0.3);
+  }
+
+  .bundle__details {
+    display: inline-flex;
+    align-items: center;
+    min-height: 4.4rem;
+  }
+
+  .bundle__line {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bundle__footer {
+    margin-top: 1.6rem;
+    max-width: 42rem;
+    margin-left: auto;
+  }
+
+  .bundle__totals {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0 0 1rem;
+    font-size: 1.8rem;
+  }
+
+  .bundle__sum {
+    display: flex;
+    gap: 0.8rem;
+    align-items: baseline;
+  }
+
+  .bundle__submit {
+    width: 100%;
+    min-height: 4.8rem;
+    border: 1px solid transparent;
+    background: rgb(var(--color-button, 31, 61, 52));
+    color: rgb(var(--color-button-text, 255, 255, 255));
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .bundle__submit:disabled {
+    background: transparent;
+    color: inherit;
+    border-color: rgba(var(--color-foreground, 28, 25, 21), 0.35);
+    cursor: not-allowed;
+  }
+
+  .bundle__note,
+  .bundle__status {
+    margin-top: 0.8rem;
+    font-size: 1.4rem;
+  }
+
+  .visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+
+  @media (max-width: 749px) {
+    .bundle__row {
+      grid-template-columns: auto 6.4rem minmax(0, 1fr);
+    }
+
+    .bundle__line {
+      grid-column: 3;
+    }
+
+    .bundle__image {
+      width: 6.4rem;
+      height: 6.4rem;
+    }
+  }
+
+  @media (min-width: 750px) {
+    .bundle__title {
+      font-size: 4.4rem;
+    }
+  }
+{% endstylesheet %}
+
+{% javascript %}
+  (function () {
+    function formatMoney(cents, currency) {
+      return new Intl.NumberFormat(document.documentElement.lang || 'en', {
+        style: 'currency',
+        currency: currency || 'USD'
+      }).format((Number(cents) || 0) / 100);
+    }
+
+    function included(row) {
+      if (row.hasAttribute('data-bundle-anchor')) return true;
+      const check = row.querySelector('.bundle__check');
+      return Boolean(check && check.checked && !check.disabled);
+    }
+
+    function update(root) {
+      const currency = root.dataset.currency || 'USD';
+      let price = 0;
+      let compare = 0;
+      root.querySelectorAll('[data-bundle-row]').forEach((row) => {
+        if (!included(row)) return;
+        const line = Number(row.dataset.price) || 0;
+        const was = Number(row.dataset.compare) || 0;
+        price += line;
+        compare += was > line ? was : line;
+      });
+      const total = root.querySelector('[data-bundle-total]');
+      const compareNode = root.querySelector('[data-compare-total]');
+      if (total) total.textContent = formatMoney(price, currency);
+      if (compareNode) {
+        compareNode.hidden = compare <= price;
+        compareNode.textContent = formatMoney(compare, currency);
+      }
+      const button = root.querySelector('[data-bundle-submit]');
+      if (button) button.disabled = price <= 0;
+    }
+
+    function syncAnchor(root) {
+      const anchor = root.querySelector('[data-bundle-anchor]');
+      const mainId = document.querySelector('.cro-product [data-variant-id]');
+      if (!anchor || !mainId) return;
+      const select = anchor.querySelector('[data-variant-select]');
+      const note = anchor.querySelector('[data-sync-note]');
+      if (select) {
+        select.hidden = true;
+        const variantLabel = anchor.querySelector('label[for="' + select.id + '"]');
+        if (variantLabel) variantLabel.hidden = true;
+      }
+      if (note) note.hidden = false;
+      const hidden = anchor.querySelector('[data-id-input]');
+      const apply = () => {
+        if (hidden) hidden.value = mainId.value;
+        const option = select && [...select.options].find((item) => item.value === mainId.value);
+        if (option) {
+          anchor.dataset.price = option.dataset.price || anchor.dataset.price;
+          anchor.dataset.compare = option.dataset.compare || '0';
+          const line = anchor.querySelector('[data-line-price]');
+          if (line) line.textContent = formatMoney(Number(option.dataset.price || 0), root.dataset.currency || 'USD');
+        }
+        update(root);
+      };
+      apply();
+      document.addEventListener('change', (event) => {
+        if (event.target === mainId || event.target.matches('.cro-product [data-variant-id]')) apply();
+      });
+    }
+
+    function init(root) {
+      if (root.dataset.ready === 'true') return;
+      root.dataset.ready = 'true';
+      root.addEventListener('change', (event) => {
+        const row = event.target.closest('[data-bundle-row]');
+        if (!row || !root.contains(row)) return;
+        if (event.target.matches('[data-variant-select]')) {
+          const option = event.target.selectedOptions[0];
+          const check = row.querySelector('.bundle__check');
+          const hidden = row.querySelector('[data-id-input]');
+          if (option) {
+            if (check && !row.hasAttribute('data-bundle-anchor')) check.value = option.value;
+            if (hidden) hidden.value = option.value;
+            row.dataset.price = option.dataset.price || '0';
+            row.dataset.compare = option.dataset.compare || '0';
+            const line = row.querySelector('[data-line-price]');
+            if (line) line.textContent = formatMoney(Number(option.dataset.price || 0), root.dataset.currency || 'USD');
+            if (check && option.disabled) check.checked = false;
+          }
+        }
+        update(root);
+      });
+      const form = root.querySelector('form');
+      form?.addEventListener('submit', async (event) => {
+        if (document.documentElement.dataset.preview === 'true') return;
+        event.preventDefault();
+        const items = [];
+        root.querySelectorAll('[data-bundle-row]').forEach((row) => {
+          if (!included(row)) return;
+          const hidden = row.querySelector('[data-id-input]');
+          const check = row.querySelector('.bundle__check');
+          const id = row.hasAttribute('data-bundle-anchor') ? hidden && hidden.value : check && check.value;
+          if (id) items.push({ id: Number(id), quantity: 1 });
+        });
+        const button = root.querySelector('[data-bundle-submit]');
+        const status = root.querySelector('[data-bundle-status]');
+        if (button) {
+          button.disabled = true;
+          button.textContent = root.dataset.labelAdding;
+        }
+        try {
+          const response = await fetch('/cart/add.js', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ items })
+          });
+          const payload = await response.json();
+          if (!response.ok) throw new Error(payload.description || payload.message || root.dataset.labelError);
+          if (status) status.textContent = root.dataset.labelAdded;
+          document.dispatchEvent(new CustomEvent('cro:cart-change'));
+          const cartDrawer = document.querySelector('cart-drawer');
+          if (cartDrawer && typeof cartDrawer.open === 'function') cartDrawer.open();
+        } catch (error) {
+          if (status) status.textContent = error.message || root.dataset.labelError;
+        } finally {
+          if (button) {
+            button.disabled = false;
+            button.textContent = root.dataset.labelAdd;
+          }
+          update(root);
+        }
+      });
+      syncAnchor(root);
+      update(root);
+    }
+
+    function boot() {
+      document.querySelectorAll('[data-bundle]').forEach(init);
+    }
+
+    boot();
+    document.addEventListener('shopify:section:load', (event) => {
+      const root = event.target.querySelector('[data-bundle]');
+      if (root) {
+        root.dataset.ready = '';
+        init(root);
+      }
+    });
+  })();
+{% endjavascript %}
+
+{% schema %}
+{
+  "name": "Bundle builder",
+  "tag": "section",
+  "class": "bundle-builder-section",
+  "disabled_on": {
+    "templates": ["password"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Often bought together"
+    },
+    {
+      "type": "text",
+      "id": "intro",
+      "label": "Intro",
+      "default": "Add the pieces that usually leave together. Each one is charged at its current price."
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Featured product",
+      "info": "Used when this section is not on a product page. On a product page, the current product is the first row."
+    },
+    {
+      "type": "text",
+      "id": "note",
+      "label": "Note",
+      "default": "Everything is added at its current price."
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "Color scheme",
+      "default": "scheme-1"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Top padding",
+      "default": 36
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 100,
+      "step": 4,
+      "unit": "px",
+      "label": "Bottom padding",
+      "default": 36
+    }
+  ],
+  "blocks": [
+    {
+      "type": "companion",
+      "name": "Companion",
+      "limit": 3,
+      "settings": [
+        {
+          "type": "product",
+          "id": "product",
+          "label": "Product"
+        },
+        {
+          "type": "text",
+          "id": "heading",
+          "label": "Heading",
+          "info": "Optional shorter name. The product title is used if this is empty."
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Bundle builder",
+      "category": "Conversion",
+      "blocks": [
+        { "type": "companion" },
+        { "type": "companion" }
+      ]
+    }
+  ],
+  "locales": {
+    "en": {
+      "pick_anchor": "Choose a product to start the bundle.",
+      "pick_product": "Choose a product for this row.",
+      "variant": "Variant",
+      "variant_limit": "Showing the first 20 variants.",
+      "add": "Add selected to cart",
+      "adding": "Adding…",
+      "added": "Added to cart",
+      "error": "Could not add these items. Please try again.",
+      "total": "Total",
+      "include": "Include {{ title }}",
+      "included": "Included: {{ title }}",
+      "sync": "Matches the selection above",
+      "details": "Details"
+    }
+  }
+}
+{% endschema %}

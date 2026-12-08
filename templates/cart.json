@@ -1,0 +1,23 @@
+{
+  "sections": {
+    "shipping": {
+      "type": "shipping-progress",
+      "settings": {
+        "threshold": 75,
+        "inject_into_drawer": false,
+        "color_scheme": "scheme-1",
+        "padding_top": 28,
+        "padding_bottom": 0
+      }
+    },
+    "main": {
+      "type": "main-cart",
+      "settings": {
+        "color_scheme": "scheme-1",
+        "padding_top": 12,
+        "padding_bottom": 48
+      }
+    }
+  },
+  "order": ["shipping", "main"]
+}

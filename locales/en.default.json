@@ -1,0 +1,78 @@
+{
+  "general": {
+    "skip": "Skip to content",
+    "cart": "Cart",
+    "close": "Close",
+    "continue": "Continue shopping",
+    "page": "Page {{ page }}"
+  },
+  "sections": {
+    "header": {
+      "item_count": {
+        "one": "{{ count }} item",
+        "other": "{{ count }} items"
+      },
+      "view_cart": "View cart"
+    },
+    "cro-product": {
+      "add_to_cart": "Add to cart",
+      "sold_out": "Sold out",
+      "adding": "Adding…",
+      "added": "Added to cart",
+      "error": "Could not add this to the cart. Please try again.",
+      "quantity": "Quantity",
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity",
+      "regular_price": "Regular price",
+      "sale_price": "Sale price",
+      "low_stock": "Only {{ count }} left",
+      "show_image": "Show image {{ index }}",
+      "gallery": "Product images",
+      "no_product": "This section appears on product pages.",
+      "unavailable": "Unavailable"
+    },
+    "product-comparison": {
+      "feature": "Feature",
+      "yes": "Yes",
+      "no": "No",
+      "scroll_hint": "Swipe sideways to see each product.",
+      "empty": "Add a product column to build the table.",
+      "empty_cell": "Not listed",
+      "view": "View"
+    },
+    "bundle-builder": {
+      "pick_anchor": "Choose a product to start the bundle.",
+      "pick_product": "Choose a product for this row.",
+      "variant": "Variant",
+      "variant_limit": "Showing the first 20 variants.",
+      "add": "Add selected to cart",
+      "adding": "Adding…",
+      "added": "Added to cart",
+      "error": "Could not add these items. Please try again.",
+      "total": "Total",
+      "include": "Include {{ title }}",
+      "included": "Included: {{ title }}",
+      "sync": "Matches the selection above",
+      "details": "Details"
+    },
+    "shipping-progress": {
+      "start": "Free shipping on orders over {{ amount }}",
+      "progress": "Add {{ amount }} more for free shipping",
+      "done": "You have free shipping"
+    },
+    "testimonials": {
+      "stars": "Rated {{ rating }} out of 5",
+      "average": "Average {{ rating }} out of 5, from {{ count }} notes"
+    },
+    "main_cart": {
+      "title": "Cart",
+      "empty": "Your cart is empty.",
+      "quantity": "Quantity",
+      "subtotal": "Subtotal",
+      "checkout": "Check out",
+      "update": "Update",
+      "tax_note": "Shipping and taxes are calculated at checkout.",
+      "line_price": "Line total"
+    }
+  }
+}

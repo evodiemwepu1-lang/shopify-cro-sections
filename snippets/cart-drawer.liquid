@@ -1,0 +1,70 @@
+{% doc %}
+  Renders a small cart drawer. Dawn uses the same cart-drawer and drawer__header hooks, so the shipping bar can move into either drawer.
+  @example
+  {% render 'cart-drawer' %}
+{% enddoc %}
+{%- assign count_one = 'sections.header.item_count' | t: count: 1 -%}
+{%- assign count_other = 'sections.header.item_count' | t: count: 2 -%}
+<cart-drawer class="drawer{% if cart.item_count == 0 %} is-empty{% endif %}" data-count-one="{{ count_one | escape }}" data-count-other="{{ count_other | escape }}" data-currency="{{ cart.currency.iso_code | default: shop.currency }}">
+  <div id="CartDrawer" class="cart-drawer">
+    <div
+      class="drawer__inner color-scheme-1"
+      role="dialog"
+      aria-modal="true"
+      aria-label="{{ 'general.cart' | t }}"
+      tabindex="-1"
+      hidden
+    >
+      <div class="drawer__header">
+        <h2 class="drawer__heading">{{ 'general.cart' | t }}</h2>
+        <button type="button" class="drawer__close" data-cart-close aria-label="{{ 'general.close' | t }}">
+          {% render 'icon', name: 'close' %}
+        </button>
+      </div>
+      <div
+        class="drawer__items"
+        data-drawer-items
+        data-empty="{{ 'sections.main_cart.empty' | t | escape }}"
+        data-qty="{{ 'sections.main_cart.quantity' | t | escape }}"
+      >
+        {%- if cart.item_count == 0 -%}
+          <p class="drawer__empty">{{ 'sections.main_cart.empty' | t }}</p>
+        {%- else -%}
+          <ul class="drawer__list">
+            {%- for item in cart.items -%}
+              <li class="drawer__line">
+                <a href="{{ item.url }}">
+                  {%- if item.image -%}
+                    {{ item.image | image_url: width: 160 | image_tag: alt: '', loading: 'lazy', widths: '80, 160', class: 'drawer__image' }}
+                  {%- endif -%}
+                  <span>
+                    <span class="drawer__title">{{ item.product.title | escape }}</span>
+                    {%- unless item.product.has_only_default_variant -%}
+                      <span class="drawer__variant">{{ item.variant.title | escape }}</span>
+                    {%- endunless -%}
+                    <span class="drawer__qty">
+                      <span class="visually-hidden">{{ 'sections.main_cart.quantity' | t }}</span>
+                      × {{ item.quantity }}
+                    </span>
+                  </span>
+                </a>
+                <span class="drawer__line-price">
+                  <span class="visually-hidden">{{ 'sections.main_cart.line_price' | t }}</span>
+                  {{ item.final_line_price | money }}
+                </span>
+              </li>
+            {%- endfor -%}
+          </ul>
+        {%- endif -%}
+      </div>
+      <div class="drawer__footer">
+        <p class="drawer__subtotal"{% if cart.item_count == 0 %} hidden{% endif %} data-drawer-subtotal>
+          <span>{{ 'sections.main_cart.subtotal' | t }}</span>
+          <span data-drawer-subtotal-value>{{ cart.total_price | money }}</span>
+        </p>
+        <a class="drawer__checkout" href="{{ routes.cart_url }}">{{ 'sections.header.view_cart' | t }}</a>
+      </div>
+    </div>
+    <button type="button" class="cart-drawer__overlay" data-cart-close hidden aria-label="{{ 'general.close' | t }}"></button>
+  </div>
+</cart-drawer>
